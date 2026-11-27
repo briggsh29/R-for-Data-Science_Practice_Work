@@ -116,3 +116,91 @@ flights2 |>
   distinct(dest)
 
 # 19.4 How do Joins Work
+
+x <- tribble(
+  ~key, ~val_x,
+  1, "x1",
+  2, "x2",
+  3, "x3"
+)
+
+y <- tribble(
+  ~key, ~val_y,
+  1, "y1", 
+  2, "y2",
+  4, "y3"
+)
+
+# INNER join -- rows retained if key equal (rows 1 2)
+inner_join(x, y)
+
+# OUTER join -- keep observations in at least one df
+# left join --- keep all in x, matching NA in y
+left_join(x, y)
+# right join --- keep all in y, matching NA in x
+right_join(x, y)
+
+# FULL join -- all obs that appear in x or y
+full_join(x, y)
+
+# Row Matching 
+#     --- what if matches to more than 1 row?
+#     --- duplicate
+y2 <- tribble(
+  ~key, ~val_y,
+  1, "y1", 
+  2, "y2",
+  2, "y3"
+)
+inner_join(x, y2)
+
+# possible problem - many to many join warning
+
+# Filtering Joins 
+
+# Semi Join -- keep row in x that have 1 or more matches in y
+#       --- filtering joints never duplicate rows
+semi_join(x, y)
+
+# Anti Join -- keeps rows in x that match 0 rows in y
+anti_join(x, y)
+
+# 19.5 Non-Equi Joins 
+
+#   --- you can request that R keeps both keys
+x |> inner_join(y, join_by(key == key), keep = TRUE)
+# key values often different in non-equi joins, so keep
+
+# what if matching when x$key is greater/equal to y$key?
+x |> inner_join(y, join_by(key >= key), keep = TRUE)
+
+# FOUR USEFUL TYPES OF NON EQUI JOINS 
+# ----- Cross Joins (match every pair of rows)
+# ----- Inequality Joins (<, <=, >, >=)
+# ----- Rolling Joins (similar to inequality, only find closest match)
+# ----- Overlap Joins (designed to work with ranges)
+
+# Cross Joins  --- each output will have nrow(x) * nrow(y)
+x |> cross_join(y)
+#      - useful for calculating permutations 
+#      - want to generate every possible pair of names?
+df <- tibble(name = c("John", "Simon", "Tracy", "Max"))
+df |> cross_join(df)
+
+# Inequality Joins --- restrict possible matches 
+#      - below generates all combinations (not permutations)
+df <- tibble(id = 1:4, name = c("John", "Simon", "Tracy", "Max"))
+df |> inner_join(df, join_by(id < id))
+
+# Rolling Joins  --- special type inequality, not every row but closest 
+#     --- you can turn any inequality join into rolling by adding closest()
+x |> left_join(y, join_by(closest(key <= key)))
+#     --- useful if two tables of dates that don't line up perfectly
+
+# Overlap Joins --- three helpers, easier to work with intervals
+#   between(x, y_lower, y_upper)
+#      ---- short for x >= y_lower, x <= y_upper
+#   within(x_lower, x_upper, y_lower, y_upper)
+#      ---- short for x_lower >= y_lower, x_upper <= y_upper
+#   overlaps(x_lower, x_upper, y_lower, y_upper)
+#      ---- short for x_lower <= y_upper, x_upper >= y_lower
